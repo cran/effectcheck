@@ -348,16 +348,15 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 fully validated.</strong> Results should be independently verified
 before use in any consequential context. Use is at your sole
 responsibility. Corrections, verification reports, and contributions are
-welcome at <a href="https://github.com/giladfeldman/escicheck" class="uri">https://github.com/giladfeldman/escicheck</a> or by
-contacting Gilad Feldman (<a href="mailto:giladfel@gmail.com" class="email">giladfel@gmail.com</a>).</p>
+welcome at <a href="https://github.com/giladfeldman/escicheck/issues" class="uri">https://github.com/giladfeldman/escicheck/issues</a>.</p>
 </blockquote>
 </div>
 <div id="overview" class="section level2">
 <h2>Overview</h2>
 <p><strong>effectcheck</strong> is a conservative, assumption-aware
-statistical consistency checker for APA-style research results. It
-parses test statistics from text, PDF, HTML, and Word documents,
-recomputes effect sizes and p-values, and flags discrepancies.</p>
+statistical consistency checker for research results. It parses test
+statistics from already-extracted text, recomputes effect sizes and
+p-values, and flags discrepancies.</p>
 <p>Key design principles:</p>
 <ul>
 <li><strong>Conservative</strong>: When the study design is ambiguous
@@ -375,7 +374,7 @@ nonparametric tests (U, W, H).</li>
 <h2>Quick start</h2>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(effectcheck)</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="co">#&gt; ===========================================================================</span></span>
-<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="co">#&gt;   effectcheck v0.2.3 - DEVELOPMENT VERSION</span></span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="co">#&gt;   effectcheck v0.7.17 - DEVELOPMENT VERSION</span></span>
 <span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="co">#&gt; ===========================================================================</span></span>
 <span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="co">#&gt;   </span><span class="al">WARNING</span><span class="co">: This package is under heavy development and has NOT yet been</span></span>
 <span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="co">#&gt;   fully validated. Results should be independently verified before use in</span></span>
@@ -419,14 +418,14 @@ freedom.</p>
 <span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="co">#&gt;      EffectCheck Summary Report</span></span>
 <span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="co">#&gt; ========================================</span></span>
 <span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="co">#&gt; Version: 0.2.3</span></span>
-<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="co">#&gt; Generated: 2026-03-20 17:41:01.777336</span></span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="co">#&gt; Version: 0.7.17</span></span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="co">#&gt; Generated: 2026-10-08 14:38:47.903223</span></span>
 <span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
 <span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a><span class="co">#&gt; Total statistics analyzed: 3</span></span>
 <span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a><span class="co">#&gt; </span></span>
 <span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a><span class="co">#&gt; --- Status Distribution ---</span></span>
-<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a><span class="co">#&gt;   OK                 2 ( 66.7%) ####################</span></span>
-<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a><span class="co">#&gt;   PASS               1 ( 33.3%) ##########</span></span>
+<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a><span class="co">#&gt;   OK                 1 ( 33.3%) ##########</span></span>
+<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a><span class="co">#&gt;   PASS               2 ( 66.7%) ####################</span></span>
 <span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a><span class="co">#&gt; </span></span>
 <span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a><span class="co">#&gt; --- Test Types ---</span></span>
 <span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a><span class="co">#&gt;   F             1</span></span>
@@ -445,8 +444,8 @@ freedom.</p>
 <span id="cb2-37"><a href="#cb2-37" tabindex="-1"></a><span class="co">#&gt; --- Key Metrics ---</span></span>
 <span id="cb2-38"><a href="#cb2-38" tabindex="-1"></a><span class="co">#&gt;   Error rate:             0.0%</span></span>
 <span id="cb2-39"><a href="#cb2-39" tabindex="-1"></a><span class="co">#&gt;   Decision error rate:    0.0% (0 cases)</span></span>
-<span id="cb2-40"><a href="#cb2-40" tabindex="-1"></a><span class="co">#&gt;   Mean effect delta:    0.0004</span></span>
-<span id="cb2-41"><a href="#cb2-41" tabindex="-1"></a><span class="co">#&gt;   Median effect delta:  0.0004</span></span>
+<span id="cb2-40"><a href="#cb2-40" tabindex="-1"></a><span class="co">#&gt;   Mean effect delta:    0.0002</span></span>
+<span id="cb2-41"><a href="#cb2-41" tabindex="-1"></a><span class="co">#&gt;   Median effect delta:  0.0002</span></span>
 <span id="cb2-42"><a href="#cb2-42" tabindex="-1"></a><span class="co">#&gt;   Max effect delta:     0.0004</span></span>
 <span id="cb2-43"><a href="#cb2-43" tabindex="-1"></a><span class="co">#&gt; </span></span>
 <span id="cb2-44"><a href="#cb2-44" tabindex="-1"></a><span class="co">#&gt; ========================================</span></span></code></pre></div>
@@ -458,15 +457,20 @@ columns:</p>
 <ul>
 <li><strong>test_type</strong>: The type of test (t, F, r, chisq, z, U,
 W, H, regression)</li>
-<li><strong>status</strong>: PASS, WARN, or ERROR based on the
-discrepancy</li>
-<li><strong>effect_size_reported / effect_size_recomputed</strong>: The
-comparison</li>
-<li><strong>delta</strong>: Absolute difference between reported and
-recomputed values</li>
-<li><strong>uncertainty</strong>: How confident effectcheck is in its
-assumptions</li>
+<li><strong>status</strong>: PASS, OK, NOTE, WARN, ERROR or SKIP (see
+“Status levels” below)</li>
+<li><strong>effect_reported / matched_value</strong>: the reported
+effect size and the closest same-type computed variant
+(<code>matched_variant</code> names it)</li>
+<li><strong>delta_effect</strong>: absolute difference between the
+two</li>
+<li><strong>uncertainty_level</strong> (<code>low</code>,
+<code>medium</code>, <code>high</code>) with
+<strong>uncertainty_reasons</strong> and
+<strong>assumptions_used</strong>: what effectcheck had to assume</li>
 </ul>
+<p>Every column is described in <code>docs/output-columns.md</code> in
+the source repository (<a href="https://github.com/giladfeldman/escicheck/blob/main/docs/output-columns.md" class="uri">https://github.com/giladfeldman/escicheck/blob/main/docs/output-columns.md</a>).</p>
 </div>
 <div id="working-with-results" class="section level2">
 <h2>Working with results</h2>
@@ -493,7 +497,7 @@ multiple variants. You can inspect these:</p>
 <span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co"># See all computed variants for the first result</span></span>
 <span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="fu">format_variants</span>(result, <span class="dv">1</span>)</span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Same-Type Variants:\n  d_ind_equalN = 0.807 (Independent samples, equal group sizes assumed)\n  d_ind_min = 2.248 (Independent samples, extreme imbalance (1 vs N-1))\n  d_ind_max = 2.248 (Independent samples, extreme imbalance (N-1 vs 1))\n  dz = 0.4104 (Paired/within-subjects design)\n  dav = 0.4104 (Paired design, average SD method)\n  drm = 0.4104 (Repeated measures design)\n\nAlternative Suggestions:\n  g_ind = 0.7852 [Hedges&#39; g]\n      Bias-corrected version of d, recommended for small samples\n  r = 0.3854 [Correlation (r)]\n      Alternative way to express t-test effect size, useful for meta-analysis\n  dz = 0.4104 [Cohen&#39;s dz]\n      If this is actually a paired/within-subjects design&quot;</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Same-Type Variants:\n  d_ind_equalN = 0.807 (Independent samples, equal group sizes assumed)\n  d_ind_min = 2.248 (Independent samples, extreme imbalance (1 vs N-1))\n  d_ind_max = 2.248 (Independent samples, extreme imbalance (N-1 vs 1))\n  dz = 0.4104 (Paired/within-subjects design)\n  dav = 0.4346 (Paired design, average SD method)\n  drm = 0.3887 (Repeated measures design)\n  g_ind = 0.7852 (Independent samples, bias-corrected)\n\nAlternative Suggestions:\n  g_ind = 0.7852 [Hedges&#39; g]\n      Bias-corrected version of d, recommended for small samples\n  g_ind_Nm1 = 0.7859 [Hedges&#39; g (J with N-1)]\n      Software convention: J(N-1) vs J(N-2)\n  r = 0.3854 [Correlation (r)]\n      Alternative way to express t-test effect size, useful for meta-analysis\n  partial_eta2_from_t = 0.1485\n      Equivalent to partial eta-squared from F(1,df) = t-squared\n  omega2_from_t = 0.1146\n      Population-level effect size from t-test\n  R2_from_t = 0.1485\n      R-squared for single-predictor model (= eta2)\n  dz = 0.4104 [Cohen&#39;s dz]\n      If this is actually a paired/within-subjects design\n  dav = 0.4346 [Cohen&#39;s dav]\n      If this is actually a paired/within-subjects design\n  drm = 0.3887 [Cohen&#39;s drm]\n      If this is actually a paired/within-subjects design\n  gz = 0.3993 [Hedges&#39; gz (paired)]\n      If this is actually a paired/within-subjects design\n  gav = 0.4229 [Hedges&#39; gav (paired, average SD)]\n      If this is actually a paired/within-subjects design\n  grm = 0.3782 [Hedges&#39; grm (repeated measures)]\n      If this is actually a paired/within-subjects design&quot;</span></span>
 <span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a></span>
 <span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co"># Get metadata about a specific variant type</span></span>
 <span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="fu">get_variant_metadata</span>(<span class="st">&quot;d_ind&quot;</span>)</span>
@@ -509,17 +513,16 @@ multiple variants. You can inspect these:</p>
 <span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a><span class="co">#&gt; $formula</span></span>
 <span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a><span class="co">#&gt; [1] &quot;d = t * sqrt(1/n1 + 1/n2)&quot;</span></span></code></pre></div>
 </div>
-<div id="checking-files" class="section level2">
-<h2>Checking files</h2>
-<p>For PDF, HTML, DOCX, or plain text files:</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="co"># Single file</span></span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">check_file</span>(<span class="st">&quot;manuscript.pdf&quot;</span>)</span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a></span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co"># Multiple files</span></span>
-<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">check_files</span>(<span class="fu">c</span>(<span class="st">&quot;study1.pdf&quot;</span>, <span class="st">&quot;study2.html&quot;</span>))</span>
-<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a></span>
-<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co"># Entire directory</span></span>
-<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">check_dir</span>(<span class="st">&quot;manuscripts/&quot;</span>)</span></code></pre></div>
+<div id="checking-documents" class="section level2">
+<h2>Checking documents</h2>
+<p>effectcheck checks <strong>text</strong>. Since version 0.4.0 it does
+not read PDF, DOCX or HTML files; the former file functions
+(<code>check_file()</code>, <code>check_files()</code>,
+<code>check_dir()</code>, <code>checkPDF()</code> and friends) are
+defunct. Extract the text with a document extractor such as docpluck (<a href="https://docpluck.app" class="uri">https://docpluck.app</a>) and
+pass it to <code>check_text()</code>:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>paper_text <span class="ot">&lt;-</span> <span class="fu">paste</span>(<span class="fu">readLines</span>(<span class="st">&quot;paper.txt&quot;</span>, <span class="at">warn =</span> <span class="cn">FALSE</span>), <span class="at">collapse =</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">check_text</span>(paper_text)</span></code></pre></div>
 </div>
 <div id="exporting-results" class="section level2">
 <h2>Exporting results</h2>
@@ -539,10 +542,14 @@ package is installed, you can run both tools side-by-side:</p>
 <div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>comp <span class="ot">&lt;-</span> <span class="fu">compare_with_statcheck</span>(<span class="st">&quot;t(28) = 2.21, p = .035, d = 0.80&quot;</span>)</span>
 <span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="fu">print</span>(comp)</span></code></pre></div>
 </div>
-<div id="status-thresholds" class="section level2">
-<h2>Status thresholds</h2>
-<p>effectcheck uses three status levels:</p>
+<div id="status-levels" class="section level2">
+<h2>Status levels</h2>
+<p>Every detected statistic receives one of six statuses:</p>
 <table>
+<colgroup>
+<col width="47%" />
+<col width="52%" />
+</colgroup>
 <thead>
 <tr class="header">
 <th>Status</th>
@@ -552,15 +559,30 @@ package is installed, you can run both tools side-by-side:</p>
 <tbody>
 <tr class="odd">
 <td><strong>PASS</strong></td>
-<td>Delta within tolerance (or APA rounding match)</td>
+<td>Reported effect size matches a same-type computed variant within
+tolerance (or an APA rounding match)</td>
+</tr>
+<tr class="even">
+<td><strong>OK</strong></td>
+<td>The p-value is consistent; no effect size was checked</td>
+</tr>
+<tr class="odd">
+<td><strong>NOTE</strong></td>
+<td>Could not be fully verified (missing information, CI mismatch,
+extraction suspect, cross-type comparison)</td>
 </tr>
 <tr class="even">
 <td><strong>WARN</strong></td>
-<td>Delta within 3x tolerance, or ambiguous match</td>
+<td>Effect-size distance above the tolerance and up to 5x it, or a
+downgraded error on an ambiguous design</td>
 </tr>
 <tr class="odd">
 <td><strong>ERROR</strong></td>
-<td>Delta exceeds 5x tolerance</td>
+<td>Effect-size distance above 5x the tolerance</td>
+</tr>
+<tr class="even">
+<td><strong>SKIP</strong></td>
+<td>Extracted, but nothing could be checked</td>
 </tr>
 </tbody>
 </table>

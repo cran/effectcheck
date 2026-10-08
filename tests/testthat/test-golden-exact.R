@@ -337,11 +337,12 @@ test_that("p-value recomputed correctly for z-test", {
 # Error detection
 # ===========================================================================
 
-test_that("grossly wrong effect size produces ERROR status", {
-  # Report d = 5.00 for a modest t-test -> should flag as ERROR
-  # t(28) = 2.21: real d ~ 0.83 (equal n), 5.00 is off by ~4.17 >> 5*tol
+test_that("grossly wrong integer d rejected at parse time", {
+  # v0.3.0f: d=5 (integer) with t(28)=2.21: max_d=0.83, 2*0.83=1.67
+  # d=5 > 2 -> rejected at parse as page number artifact
   res <- check_text("t(28) = 2.21, p = .035, d = 5.00, N = 30")
-  expect_equal(res$status[1], "ERROR")
+  # d rejected at parse -> p-value only result
+  expect_true(res$status[1] %in% c("OK", "NOTE"))
 })
 
 # ===========================================================================
@@ -367,6 +368,28 @@ test_that("ci_dz computes CI for paired dz", {
   expect_true(result$success)
   expect_true(result$bounds[1] < dz)
   expect_true(result$bounds[2] > dz)
+})
+
+test_that("ci_dz uses noncentral-t inversion (downstream E10)", {
+  # Algina & Keselman (2003): CI for standardized mean (paired dz) comes
+  # from inverting the noncentral-t distribution on t = dz * sqrt(n).
+  # Reference fixture: dz = 0.55, n = 9 -> CI ~= [-0.17, 1.24]
+  # (matches MBESS::ci.sm and a hand uniroot inversion; published paper's
+  # reported CI [-0.10, 1.17] is within rounding distance.)
+  result <- ci_dz(0.55, 9, 0.95)
+  expect_true(result$success)
+  expect_equal(result$bounds[1], -0.1694572, tolerance = 1e-3)
+  expect_equal(result$bounds[2],  1.2405829, tolerance = 1e-3)
+
+  # dz = 0.5, n = 100 -> CI should be narrow and bracket 0.5
+  r2 <- ci_dz(0.5, 100, 0.95)
+  expect_true(r2$success)
+  expect_true(r2$bounds[1] < 0.5 && r2$bounds[2] > 0.5)
+  expect_lt(r2$bounds[2] - r2$bounds[1], 0.5)
+
+  # Symmetric around zero when dz = 0
+  r3 <- ci_dz(0, 20, 0.95)
+  expect_equal(r3$bounds[1], -r3$bounds[2], tolerance = 1e-6)
 })
 
 test_that("ci_etap2 computes CI for partial eta-squared", {

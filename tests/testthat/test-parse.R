@@ -50,11 +50,102 @@ test_that("normalize_text handles n1/n2 with thousands separator", {
 })
 
 test_that("normalize_text: N thousands and decimal comma coexist", {
-  # The N comma should be stripped; the effect size comma should become a dot
+  # v0.7.3: this string is internally contradictory -- "0,45" is a DECISIVE
+  # European decimal marker while "1,182" uses an English thousands separator.
+  # Since the two conventions are mutually exclusive, the decisive marker sets
+  # the document locale to European, under which "1,182" is exactly the shape
+  # structure cannot decide. It is therefore left verbatim rather than guessed.
+  #
+  # The assertion now targets the OUTCOME rather than the intermediate string:
+  # the parser still resolves N correctly, which is what actually matters. The
+  # previous version pinned normalize_text's output and so encoded the old
+  # shape-only behaviour as a requirement.
   text <- "d = 0,45, N = 1,182"
   normalized <- effectcheck:::normalize_text(text)
-  expect_true(grepl("N = 1182", normalized))
   expect_true(grepl("0\\.45", normalized))
+
+  res <- check_text("An independent t-test, t(1180) = 2.31, d = 0,45, N = 1,182.")
+  expect_equal(as.numeric(res$N[1]), 1182)
+  expect_equal(as.numeric(res$effect_reported[1]), 0.45)
+})
+
+test_that("normalize_text strips thousand-sep commas in t-test parens (E8)", {
+  # Downstream E8: t(2,758) must become t(2758), not t(2.758)
+  # Without this fix, the decimal-comma converter would treat 2,758 as 2.758
+  # and parse.R would read df=2.758 (Welch) with a garbage N estimate.
+  text <- "beta = -.06, t(2,758) = -2.96, p = .003"
+  normalized <- effectcheck:::normalize_text(text)
+  expect_true(grepl("t\\(2758\\)", normalized))
+  expect_false(grepl("t\\(2\\.758\\)", normalized))
+})
+
+test_that("normalize_text strips thousand-sep commas in F-test parens", {
+  text <- "F(2, 1,234) = 3.45, F[1, 2,500] = 8.12"
+  normalized <- effectcheck:::normalize_text(text)
+  expect_true(grepl("F\\(2, 1234\\)", normalized))
+  expect_true(grepl("F\\[1, 2500\\]", normalized))
+})
+
+test_that("normalize_text strips thousand-sep commas in chi-square N", {
+  text <- "chi-square(3, N = 1,542) = 12.3"
+  normalized <- effectcheck:::normalize_text(text)
+  expect_true(grepl("N = 1542", normalized))
+})
+
+test_that("check_text parses t(2,758) with correct df (E8 end-to-end)", {
+  text <- paste(
+    "beta = -.06, t(2,758) = -2.96, p = .003.",
+    "beta = -.14, t(2,758) = -9.75, p < .001."
+  )
+  r <- check_text(text)
+  expect_gte(nrow(r), 2)
+  # df must be 2758, not 2.758
+  dfs <- unique(r$df1)
+  expect_true(2758 %in% dfs)
+  expect_false(any(dfs < 10, na.rm = TRUE))
+})
+
+# Downstream v0.3.3 follow-up: docpluck v1.4.4 emits "t(2, 758)" with a space
+# after the comma (A4 paren spacing normalizer). The v0.3.2 pre-strip regex
+# did not allow a space, so the fix was a no-op on real PDFs. These tests
+# pin the with-space variants for t/F/chi-square.
+
+test_that("normalize_text strips thousand-sep commas WITH SPACE in t parens (E8 docpluck)", {
+  text <- "beta = -.06, t(2, 758) = -2.96, p = .003"
+  normalized <- effectcheck:::normalize_text(text)
+  expect_true(grepl("t\\(2758\\)", normalized))
+  expect_false(grepl("t\\(2\\.758\\)", normalized))
+})
+
+test_that("normalize_text strips thousand-sep commas WITH SPACE in F parens", {
+  text <- "F(2, 1, 234) = 3.45, F[1, 2, 500] = 8.12"
+  normalized <- effectcheck:::normalize_text(text)
+  expect_true(grepl("F\\(2, 1234\\)", normalized))
+  expect_true(grepl("F\\[1, 2500\\]", normalized))
+})
+
+test_that("normalize_text strips thousand-sep commas WITH SPACE in chi-square N", {
+  text <- "chi-square(3, N = 1, 542) = 12.3"
+  normalized <- effectcheck:::normalize_text(text)
+  expect_true(grepl("N = 1542", normalized))
+})
+
+test_that("check_text parses docpluck A4-normalized t(2, 758) block (E8 docpluck end-to-end)", {
+  # Canonical 5-line slice from docpluck v1.4.4 output for PMID 0146167220905712
+  text <- paste(
+    "FL was a significant predictor of all well-being measures across all the models: autonomy: beta = -.06, t(2, 758) = -2.96, p = .003; environment",
+    "t(2, 758) = -9.75, p < .001; personal growth: beta = -.18,",
+    "t(2, 758) = -7.10, p < .001; positive relations with others: beta = -.12,",
+    "t(2, 758) = -6.14, p < .001; purpose in life: beta = -.16,",
+    "t(2, 757) = -7.63, p < .001; self-acceptance: beta = -.18,",
+    sep = "\n"
+  )
+  r <- check_text(text)
+  expect_gte(nrow(r), 5)
+  dfs <- unique(r$df1)
+  expect_true(2758 %in% dfs)
+  expect_true(2757 %in% dfs)
+  expect_false(any(dfs < 10, na.rm = TRUE))
 })
 
 test_that("normalize_text harmonizes CI delimiters", {
@@ -576,4 +667,71 @@ test_that("multiple z-tests in one sentence are all detected", {
   results <- effectcheck::check_text(text)
   z_rows <- results[results$test_type == "z", ]
   expect_equal(nrow(z_rows), 4)
+})
+
+# ============================================================================
+# v0.3.6: df_arity_mismatch shadow patterns
+# Permissive patterns that catch malformed-arity stats the strict patterns
+# reject. See docs/superpowers/specs/2026-05-03-deception-detection-design.md.
+# ============================================================================
+
+test_that("F with one df fires df_arity_mismatch", {
+  res <- parse_text("F(48) = 2.31, p = .04.")
+  expect_equal(nrow(res), 1)
+  expect_equal(res$test_type[1], "F")
+  expect_equal(res$df1[1], 48)
+  expect_true(is.na(res$df2[1]))
+  expect_equal(res$stat_value[1], 2.31)
+  expect_true(res$df_arity_mismatch[1])
+})
+
+test_that("t with two dfs fires df_arity_mismatch", {
+  res <- parse_text("t(36, 10) = 5.34, p = .003.")
+  expect_equal(nrow(res), 1)
+  expect_equal(res$test_type[1], "t")
+  expect_equal(res$df1[1], 36)
+  expect_equal(res$df2[1], 10)
+  expect_equal(res$stat_value[1], 5.34)
+  expect_true(res$df_arity_mismatch[1])
+})
+
+test_that("chi-square with two non-N dfs fires df_arity_mismatch", {
+  res <- parse_text("chi2(48, 14) = 12.4, p = .002.")
+  expect_equal(nrow(res), 1)
+  expect_equal(res$test_type[1], "chisq")
+  expect_equal(res$df1[1], 48)
+  expect_equal(res$df2[1], 14)
+  expect_equal(res$stat_value[1], 12.4)
+  expect_true(res$df_arity_mismatch[1])
+})
+
+test_that("chi-square with (df, N=...) is unchanged (strict pattern still wins)", {
+  # Regression guard: chi2(3, N=120) = 12.4 must NOT trigger df_arity_mismatch
+  res <- parse_text("chi2(3, N = 120) = 12.4, p = .006.")
+  expect_equal(nrow(res), 1)
+  expect_equal(res$test_type[1], "chisq")
+  expect_equal(res$df1[1], 3)
+  expect_false(res$df_arity_mismatch[1])
+})
+
+test_that("r with two dfs fires df_arity_mismatch", {
+  res <- parse_text("r(50, 30) = 0.31, p = .03.")
+  expect_equal(nrow(res), 1)
+  expect_equal(res$test_type[1], "r")
+  expect_equal(res$df1[1], 50)
+  expect_equal(res$df2[1], 30)
+  expect_equal(res$stat_value[1], 0.31)
+  expect_true(res$df_arity_mismatch[1])
+})
+
+test_that("strict patterns still set df_arity_mismatch = FALSE", {
+  # Regression guard: ordinary stats must NOT trigger the new flag
+  res_t  <- parse_text("t(99) = 2.50, p = .014.")
+  res_F  <- parse_text("F(2, 87) = 4.12, p = .020.")
+  res_r  <- parse_text("r(48) = 0.42, p = .003.")
+  res_c  <- parse_text("chi2(3) = 7.81, p = .050.")
+  expect_false(res_t$df_arity_mismatch[1])
+  expect_false(res_F$df_arity_mismatch[1])
+  expect_false(res_r$df_arity_mismatch[1])
+  expect_false(res_c$df_arity_mismatch[1])
 })

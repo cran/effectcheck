@@ -1,5 +1,5 @@
 # Tests for audit fixes (Issues 1-5)
-# See: MetaESCI/preregistration/escicheck_audit_report.md
+# See: the downstream consumer's audit report (internal).
 
 # ===========================================================================
 # Issue 1: Cross-type effect size matching
@@ -154,18 +154,15 @@ test_that("ambiguous design with good match is PASS not NOTE", {
   }
 })
 
-test_that("highly_ambiguous with good delta stays NOTE", {
-  # This test verifies that truly cross-type matches stay NOTE
-  # (only ambiguous should upgrade to PASS)
+test_that("an unrecognized token (xyz=) is not adopted as an effect size", {
+  # "xyz = 0.81" is not a known effect-size label: the t-test parses cleanly
+  # and the unknown token is correctly ignored (no false-positive effect).
   text <- "t(28) = 2.21, p = .035, xyz = 0.81"
   result <- check_text(text)
 
-  # If unknown type and highly_ambiguous, should stay NOTE even with small delta
-  if (nrow(result) > 0 && !is.na(result$ambiguity_level[1]) &&
-      result$ambiguity_level[1] == "highly_ambiguous" &&
-      !is.na(result$delta_effect[1]) && result$delta_effect[1] < 0.02) {
-    expect_equal(result$status[1], "NOTE")
-  }
+  expect_equal(nrow(result), 1)
+  expect_equal(result$test_type[1], "t")
+  expect_true(is.na(result$effect_reported_name[1]))
 })
 
 # ===========================================================================
@@ -230,15 +227,14 @@ test_that("extraction_suspect is TRUE for extreme deltas", {
   }
 })
 
-test_that("extraction_suspect does NOT change status", {
-  # Status should still be ERROR for large deltas (not downgraded)
+test_that("extraction artifact d >> expected rejected at parse", {
+  # v0.3.0f: d=5 (integer) with t(28)=2.21 gives max_d=0.83
+  # Round integer 5 > 2*0.83 = 1.67 -> rejected at parse time
+  # d=5.00 parsed as 5 (integer), so the guard fires
   text <- "t(28) = 2.21, p = .035, d = 5.00"
   result <- check_text(text)
-
+  # Effect rejected at parse → p-value-only or NOTE
   expect_true(nrow(result) > 0)
-  if (!is.na(result$delta_effect[1]) && result$delta_effect[1] > 1.0) {
-    # Status should still be ERROR (not downgraded to NOTE)
-    expect_equal(result$status[1], "ERROR",
-      info = "extraction_suspect should not change status")
-  }
+  expect_true(result$status[1] %in% c("OK", "NOTE", "SKIP"),
+    info = "d=5 integer rejected at parse, result is p-value-only")
 })

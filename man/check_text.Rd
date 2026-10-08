@@ -6,11 +6,14 @@
 \usage{
 check_text(
   text,
-  stats = c("t", "F", "r", "chisq", "z", "U", "W", "H", "regression"),
+  stats = c("t", "F", "r", "chisq", "z", "U", "W", "H", "regression", "spearman",
+    "kendall", "kendall_w", "dscf", "cochran_q", "RR", "rdpct", "md_hl", "binomial",
+    "interaction_p", "mediation_indirect", "mcnemar_or", "bayes_factor", "hazard_ratio",
+    "d_reported_only", "wts", "ats", "brunner_munzel", "yuen", "mean_diff_ci"),
   ci_level = 0.95,
   alpha = 0.05,
   one_tailed = FALSE,
-  paired_r_grid = seq(0.1, 0.9, by = 0.1),
+  paired_r_grid = c(seq(0.1, 0.9, by = 0.1), 0.95),
   assume_equal_ns_when_missing = TRUE,
   ci_method_phi = "bonett_price",
   ci_method_V = "bonett_price",
@@ -23,7 +26,13 @@ check_text(
   cross_type_action = "NOTE",
   ci_affects_status = TRUE,
   plausibility_filter = TRUE,
-  sign_sensitive = FALSE
+  sign_sensitive = FALSE,
+  method_context_action = "NOTE",
+  design_ambiguous_action = "WARN",
+  unknown_groups_action = "WARN",
+  min_confidence = 0L,
+  table_rows = NULL,
+  extraction_provenance = NULL
 )
 }
 \arguments{
@@ -41,15 +50,15 @@ check_text(
 
 \item{assume_equal_ns_when_missing}{Logical, assume equal group sizes when missing (default TRUE)}
 
-\item{ci_method_phi}{CI method for phi coefficient (default "bonett_price")}
+\item{ci_method_phi}{CI method for phi coefficient (default "bonett_price") -- accepted and recorded in the result's settings, but currently has NO effect on any computed value or status}
 
-\item{ci_method_V}{CI method for Cramer's V (default "bonett_price")}
+\item{ci_method_V}{CI method for Cramer's V (default "bonett_price") -- accepted and recorded in the result's settings, but currently has NO effect on any computed value or status}
 
 \item{tol_effect}{List of tolerances for effect sizes by type}
 
 \item{tol_ci}{Tolerance for CI bounds (default 0.02)}
 
-\item{tol_p}{Tolerance for p-values (default 0.001)}
+\item{tol_p}{Tolerance for p-values (default 0.001) -- accepted and recorded in the result's settings, but currently has NO effect on any computed value or status}
 
 \item{messages}{Logical, show progress messages (default FALSE)}
 
@@ -63,10 +72,133 @@ check_text(
 
 \item{plausibility_filter}{Whether to apply plausibility bounds filter (default TRUE)}
 
-\item{sign_sensitive}{Whether sign differences affect status (default FALSE)}
+\item{sign_sensitive}{Intended to make sign differences affect status (default FALSE) -- accepted and recorded in the result's settings, but currently has NO effect on any computed value or status}
+
+\item{method_context_action}{Action when method context detected in chunk ("NOTE", "WARN", or "SKIP"; default "NOTE")}
+
+\item{design_ambiguous_action}{Action when a design-ambiguous t-test (or
+F(1,df), or z with d/g) effect-size ERROR occurs ("WARN", "NOTE", or
+"ERROR"; default "WARN").
+
+\strong{It has one exception, and it is deliberate.} The downgrade is
+applied only where design ambiguity is a candidate EXPLANATION for the
+discrepancy -- that is, where the reported effect lies within the range
+of the computed independent and paired variants plus a 50\\% margin. A
+reported effect matching NEITHER design is not explained by not knowing
+which design was used, so it keeps its ERROR and this parameter is inert
+on that row. Same principle as the v0.6.18 omnibus-df rule: an effect
+matching neither candidate keeps its flag. The row states the reason
+("Extreme discrepancy ... likely reflects data extraction error").
+
+Documented in v0.7.9 after a downstream consumer probed the parameter and found 2
+rows in 148,984 where a caller asking for "WARN" got "ERROR". The
+behaviour was correct and the SILENCE was the defect: a policy knob
+whose exception is not documented reads, from outside, exactly like a
+policy knob that does not work. Pinned by
+\code{test-v079-design-ambiguous-action-scope.R}, both directions.}
+
+\item{unknown_groups_action}{Action when d/g ERROR occurs with unknown group sizes n1/n2 ("WARN", "NOTE", or "ERROR"; default "WARN")}
+
+\item{min_confidence}{Minimum confidence score (0-10) for results to be included in output (default 0)}
+
+\item{table_rows}{Optional list of docpluck structured table rows
+(\code{?structured=true} \code{flattened_rows[]}, docpluck v2.4.95+). Each element is
+a list with \code{label}, \code{row_label}, \code{row_idx}, and a \code{fields} list of typed
+statistics. Rows whose \code{fields} carry a recognised statistic are mapped via
+\code{flattened_rows_to_parsed()} and run through the same verification
+pipeline as text-parsed rows, tagged \code{result_context = "table"} and
+deduplicated against any identical prose row. Default NULL (text-only;
+output is byte-identical to prior versions).}
+
+\item{extraction_provenance}{Optional list: the extractor's own normalization
+report, passed through verbatim (docpluck's \code{normalization} block). Read,
+never reinterpreted. It records whether the extractor REWROTE VALUES in this
+document rather than merely canonicalising notation -- docpluck's
+sign-recovery rules can turn a printed \code{SE = 0.199} into \code{-0.199}, and
+before v0.7.6 that rewrite was invisible downstream. Surfaced as the
+document-level columns \code{upstream_sign_rewrites} (integer; NA when no
+report was supplied, 0 when one was supplied and reported none) and
+\code{upstream_normalization_version}. \strong{A zero does not mean no
+rewrite happened} -- corrected 2026-08-22, and stronger than the "lower
+bound" this said before. The earlier stated reason (docpluck assigned
+rather than accumulated the metric, so only the last of three rules
+survived) was fixed upstream in normalization 1.9.59. The remaining cause
+is different and worse: docpluck derives the metric from a
+\emph{character-length delta} and skips it entirely when that delta is
+zero, so a length-neutral rewrite -- a \code{2}-for-minus or U+2212 glyph
+substitution, which is precisely the sign-corruption class this column
+exists to expose -- increments nothing and the key can be absent. An absent
+key is read here as 0 (docpluck omits NA fields rather than sending them),
+so such a document publishes \code{upstream_sign_rewrites = 0} while values
+were in fact rewritten. Non-zero still reliably means values were
+rewritten, and the magnitude is not an occurrence count in any case.
+Deliberately does NOT set
+\code{extraction_suspect}: the report is document-level, that flag is
+per-row and gates effect-size rewriting and two ERROR-path downgrades.
+Default NULL.}
 }
 \value{
-An effectcheck S3 object with consistency check results
+An effectcheck S3 object whose \code{results} tibble carries the
+parsed and recomputed statistics. Notable output columns:
+\describe{
+\item{\code{design_ambiguous}}{Logical. TRUE when the row's matching
+is design-uncertain. INTENTIONALLY BROAD -- see \code{ambiguity_reason}
+for the specific category (one of two: \emph{structural-design} for
+a t / F(1,df) / z that reports d or g and produced BOTH paired and
+independent variant families; \emph{cross-family} for a reported ES
+type that has no same-type variants in the computed-variants set,
+e.g. a Cohen's d reported on an F(2,df) omnibus). Equal to
+\code{ambiguity_level != "clear"}; the flag never under-reports the
+row's uncertainty.}
+\item{\code{ambiguity_level}}{Character. \code{"clear"},
+\code{"ambiguous"}, or \code{"highly_ambiguous"}. The category-A
+cases tend to land on \code{"ambiguous"}; the category-B cases land
+on \code{"highly_ambiguous"}.}
+\item{\code{ambiguity_reason}}{Character. Human-readable explanation
+of the ambiguity. Since v0.5.11, a stable bracket-tagged category
+suffix is appended when applicable: \code{"[category: structural-design]"}
+or \code{"[category: cross-family]"}; since v0.7.11 also
+\code{"[category: not-computed]"} when an effect size was reported but
+no variant could be computed at all (e.g. an F without df), so nothing
+was matched. Consumers can grep for the tag
+to programmatically split the semantics without parsing English.}
+\item{\code{matched_variant}}{The computed variant matched against
+the reported ES. A cross-family fallback row will name a variant
+from a different family than the reported ES type (e.g.
+\code{matched_variant="eta"} when \code{effect_reported_name="d"}).}
+\item{\code{sign_ci_violation}}{Logical (since v0.6.3, R-0007). TRUE when
+a sign-bearing reported estimate (d, g, dz, dav, drm, r, beta,
+partial_r) lies OUTSIDE its reported CI but its sign-flip lies inside
+-- the signature of a dropped-minus extraction error (e.g. \code{r = .74}
+reported with \code{95\% CI [-0.92, -0.30]}). FLAG ONLY: the parsed value
+is never mutated; the violation is also surfaced in
+\code{uncertainty_reasons}. NA on error/short-circuit rows, FALSE
+otherwise.}
+\item{\code{estimate_outside_ci}}{Logical (since v0.7.9). TRUE when the
+same estimate-in-CI invariant is violated with NO sign explanation:
+the reported estimate lies outside its reported CI \emph{and so does
+its sign-flip}, so a dropped minus cannot account for it and at least
+one of the three published numbers is wrong. Mutually exclusive with
+\code{sign_ci_violation}, which keeps its own, more specific
+diagnosis. Added because the invariant was evaluated but only ever
+REPORTED the dropped-minus shape, so a row whose estimate lay outside
+its own interval was indistinguishable from one where it lay inside --
+while the row's message said the invariant had been checked. Real
+instance: Chan & Feldman (2025), \emph{Cognition and Emotion} 39(6),
+p. 1238, Table 9 row 2a prints \code{r = .70, 95\% CI [0.73, 0.76]}.
+FLAG ONLY: the parsed value is never mutated. NA on
+error/short-circuit rows, FALSE otherwise.}
+}
+Plus all other columns: \code{location}, \code{raw_text}, test
+identification (\code{test_type}, \code{chisq_subtype}, \code{df1},
+\code{df2}, \code{stat_value}, \code{N}), p-values (\code{p_reported},
+\code{p_computed}, \code{decision_error}), effect-size family columns
+(\code{d_ind}, \code{dz}, \code{g_ind}, \code{eta2}, \code{partial_eta2},
+\code{omega2}, ...), CI metadata (\code{ci_reported}, \code{ci_expected},
+\code{ci_width_ratio}, \code{ci_level_source}, ...), and status
+(\code{status}, \code{check_type}, \code{check_scope},
+\code{extraction_suspect}, \code{design_inferred},
+\code{uncertainty_level}, \code{uncertainty_reasons}, ...).
 }
 \description{
 Parses APA-style statistical results from text and checks for consistency

@@ -42,14 +42,8 @@ format_variants(result, 1)
 get_variant_metadata("d_ind")
 
 ## ----files, eval=FALSE--------------------------------------------------------
-# # Single file
-# result <- check_file("manuscript.pdf")
-# 
-# # Multiple files
-# results <- check_files(c("study1.pdf", "study2.html"))
-# 
-# # Entire directory
-# results <- check_dir("manuscripts/")
+# paper_text <- paste(readLines("paper.txt", warn = FALSE), collapse = "\n")
+# result <- check_text(paper_text)
 
 ## ----export, eval=FALSE-------------------------------------------------------
 # results <- check_text("t(28) = 2.21, p = .035, d = 0.80")

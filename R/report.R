@@ -22,11 +22,35 @@
 # Friendly display name for test types
 .friendly_test_name <- function(type) {
   if (is.null(type) || is.na(type) || !nzchar(type)) return("")
+  # v0.7.0: this lookup covered only 12 of the 25 shipped test types, so the
+  # other 13 fell through to their raw slug in every report. Filled in while
+  # adding the robust family, per "leave nothing behind".
   lookup <- c(
     t = "t-test", F = "F-test (ANOVA)", r = "Correlation",
     chisq = "Chi-square", chi2 = "Chi-square", z = "z-test",
     U = "Mann-Whitney U", W = "Wilcoxon W", H = "Kruskal-Wallis H",
-    regression = "Regression"
+    kendall_w = "Kendall's W (concordance)",
+    dscf = "DSCF post-hoc (Kruskal-Wallis)",
+    regression = "Regression",
+    table_estimate = "Table estimate",
+    spearman = "Spearman correlation",
+    kendall = "Kendall correlation",
+    cochran_q = "Cochran Q (heterogeneity)",
+    RR = "Risk ratio",
+    rdpct = "Risk difference (%)",
+    md_hl = "Median difference (Hodges-Lehmann)",
+    binomial = "Exact binomial test",
+    interaction_p = "Interaction p-value",
+    mediation_indirect = "Mediation indirect effect",
+    mcnemar_or = "McNemar odds ratio",
+    bayes_factor = "Bayes factor",
+    hazard_ratio = "Hazard ratio",
+    d_reported_only = "Reported Cohen's d (no statistic)",
+    wts = "Wald-type statistic (WTS)",
+    ats = "ANOVA-type statistic (ATS)",
+    brunner_munzel = "Brunner-Munzel test",
+    yuen = "Yuen trimmed-mean t",
+    mean_diff_ci = "Mean difference (estimate + CI + p)"
   )
   if (type %in% names(lookup)) return(lookup[type])
   type
@@ -142,7 +166,7 @@ generate_report <- function(res, out,
       "</title></head><body><h1>", htmlEscape(title),
       "</h1><p>No statistics detected.</p>",
       "<footer style='margin-top:40px;padding-top:10px;border-top:1px solid #ccc;color:#999;font-size:12px;'>",
-      "Checked with EffectCheck v", .effectcheck_version(), " on ", Sys.Date(),
+      "Checked with EffectCheck ", .effectcheck_version_display(), " on ", Sys.Date(),
       "</footer></body></html>"
     )
     writeLines(html, out)
@@ -174,7 +198,7 @@ generate_report <- function(res, out,
 
   all_cols <- names(res)
   key_cols <- c("location", "test_type", "stat_value", "df1", "df2", "effect_reported_name",
-                "effect_reported", "status", "check_type", "closest_method", "delta_effect_abs",
+                "effect_reported", "status", "check_type", "check_scope", "closest_method", "delta_effect_abs",
                 "p_reported", "p_computed", "extraction_suspect")
   key_cols <- key_cols[key_cols %in% all_cols]
 
@@ -315,7 +339,7 @@ paste(sprintf("<th>%s</th>", key_cols), collapse = ""),
   }
 
   html <- paste0(html,
-    '<footer>Checked with EffectCheck v', .effectcheck_version(),
+    '<footer>Checked with EffectCheck ', .effectcheck_version_display(),
     ' on ', Sys.Date(), '</footer>
 </body>
 </html>')
@@ -520,7 +544,7 @@ function toggleCard(id){var d=document.getElementById("card-details-"+id);d.clas
   }
 
   html <- paste0(html,
-    '<footer>Checked with EffectCheck v', .effectcheck_version(),
+    '<footer>Checked with EffectCheck ', .effectcheck_version_display(),
     ' on ', Sys.Date(), '</footer>
 </body>
 </html>')
@@ -624,12 +648,12 @@ render_report <- function(res, out) {
   warn_count <- if ("WARN" %in% names(status_counts)) status_counts["WARN"] else 0
   error_count <- if ("ERROR" %in% names(status_counts)) status_counts["ERROR"] else 0
   skip_count <- if ("SKIP" %in% names(status_counts)) status_counts["SKIP"] else 0
-  insufficient_count <- if (any(res$insufficient_data, na.rm = TRUE)) sum(res$insufficient_data, na.rm = TRUE) else 0
+  insufficient_count <- if ("insufficient_data" %in% names(res) && any(res$insufficient_data, na.rm = TRUE)) sum(res$insufficient_data, na.rm = TRUE) else 0
 
   # Get all column names dynamically
   all_cols <- names(res)
   key_cols <- c("location", "test_type", "stat_value", "df1", "df2", "effect_reported_name",
-                "effect_reported", "status", "check_type", "uncertainty_level", "closest_method",
+                "effect_reported", "status", "check_type", "check_scope", "uncertainty_level", "closest_method",
                 "delta_effect_abs", "extraction_suspect")
   key_cols <- key_cols[key_cols %in% all_cols]
   
@@ -801,13 +825,13 @@ paste(sprintf("<th>%s</th>", key_cols), collapse = ""),
       if ("context_window" %in% names(res) && !is.na(row$context_window)) {
         paste0("<strong>Context:</strong> ", htmlEscape(def(row$context_window)), "<br>")
       } else "",
-      if (!is.null(row$variants_tested) && !is.na(row$variants_tested) && nchar(row$variants_tested) > 0) {
+      if ("variants_tested" %in% names(row) && !is.null(row$variants_tested) && !is.na(row$variants_tested) && nchar(row$variants_tested) > 0) {
         paste0("<strong>Variants Tested:</strong> ", htmlEscape(def(row$variants_tested)), "<br>")
       } else "",
-      if (!is.null(row$uncertainty_reasons) && !is.na(row$uncertainty_reasons) && nchar(row$uncertainty_reasons) > 0) {
+      if ("uncertainty_reasons" %in% names(row) && !is.null(row$uncertainty_reasons) && !is.na(row$uncertainty_reasons) && nchar(row$uncertainty_reasons) > 0) {
         paste0("<strong>Uncertainty Reasons:</strong> ", htmlEscape(def(row$uncertainty_reasons)), "<br>")
       } else "",
-      if (!is.null(row$assumptions_used) && !is.na(row$assumptions_used) && nchar(row$assumptions_used) > 0) {
+      if ("assumptions_used" %in% names(row) && !is.null(row$assumptions_used) && !is.na(row$assumptions_used) && nchar(row$assumptions_used) > 0) {
         paste0("<strong>Assumptions:</strong> ", htmlEscape(def(row$assumptions_used)), "<br>")
       } else "",
       "</td></tr>"
